@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Attendance System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>🎓 Student Attendance System</h1>
+            <div class="controls">
+                <input type="date" id="dateFilter" onchange="filterByDate()">
+                <button onclick="loadAttendance()">Refresh Data</button>
+                <button onclick="exportToCSV()">Export CSV</button>
+            </div>
+        </header>
+
+        <div class="stats">
+            <div class="stat-card">
+                <h3>Total Records</h3>
+                <span id="totalRecords">0</span>
+            </div>
+            <div class="stat-card">
+                <h3>Today's Attendance</h3>
+                <span id="todayRecords">0</span>
+            </div>
+            <div class="stat-card">
+                <h3>Unique Students</h3>
+                <span id="uniqueStudents">0</span>
+            </div>
+        </div>
+
+        <div class="attendance-table">
+            <table id="attendanceTable">
+                <thead>
+                    <tr>
+                        <th>Date & Time</th>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Card UID</th>
+                        <th>Device ID</th>
+                        <th>Department</th>
+                        <th>Batch</th>
+                    </tr>
+                </thead>
+                <tbody id="attendanceBody">
+                    <!-- Data will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="loading" id="loading">
+            <div class="spinner"></div>
+            <p>Loading attendance data...</p>
+        </div>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>

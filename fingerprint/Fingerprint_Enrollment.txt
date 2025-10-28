@@ -1,0 +1,266 @@
+// Enrollment code
+#include <WiFi.h>
+#include <HTTPClient.h>
+#include <ArduinoJson.h>
+#include <Adafruit_Fingerprint.h>
+
+// Use UART2 on GPIO16(RX2), GPIO17(TX2)
+HardwareSerial mySerial(2);
+Adafruit_Fingerprint finger = Adafruit_Fingerprint(&mySerial);
+
+// ==================== CONFIGURATION ====================
+const char* ssid = "Cudy-6ACC";
+const char* password = "16177079";
+
+const char* supabase_url = "https://psqhsnysxayxxxpxejyc.supabase.co";
+const char* supabase_key = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBzcWhzbnlzeGF5eHh4cHhlanljIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NjA0Njg4NjAsImV4cCI6MjA3NjA0NDg2MH0.ZeLUP3H8JvaMzulkZeBfVNrDviDljJ0VmChZTUl4vHQ";
+
+const char* device_id = "ESP32_FINGERPRINT_01";
+// ======================================================
+
+int fingerprintID = 0;
+String studentID = "";
+String studentName = "";
+String studentDepartment = "";
+String studentBatch = "";
+
+void setup() {
+  Serial.begin(115200);
+  delay(1000);
+  
+  Serial.println("\n=== Fingerprint Enrollment System ===");
+  
+  // Initialize sensor
+  mySerial.begin(57600, SERIAL_8N1, 16, 17);
+  delay(1000);
+  
+  // Check sensor
+  if (finger.verifyPassword()) {
+    Serial.println("✓ Fingerprint sensor found!");
+  } else {
+    Serial.println("❌ Sensor not found!");
+    while(1);
+  }
+  
+  // Connect to WiFi
+  connectToWiFi();
+  
+  Serial.println("\n📝 ENROLLMENT MODE");
+  Serial.println("=====================================");
+
+  getEnrollmentInfo();
+}
+
+void loop() {
+  // Main loop handles enrollment process
+  enrollFingerprint();
+}
+
+void connectToWiFi() {
+  Serial.print("Connecting to WiFi...");
+  WiFi.begin(ssid, password);
+  
+  int attempts = 0;
+  while (WiFi.status() != WL_CONNECTED && attempts < 20) {
+    delay(1000);
+    Serial.print(".");
+    attempts++;
+  }
+  
+  if (WiFi.status() == WL_CONNECTED) {
+    Serial.println("\n✅ WiFi Connected!");
+  } else {
+    Serial.println("\n❌ WiFi Failed!");
+  }
+}
+
+// FIXED: Proper serial input handling
+String readSerialInput() {
+  String input = "";
+  while (true) {
+    if (Serial.available()) {
+      input = Serial.readString();
+      input.trim();
+      if (input.length() > 0) {
+        return input;
+      }
+    }
+    delay(100);
+  }
+}
+
+void getEnrollmentInfo() {
+  Serial.println("\nPlease enter enrollment details:");
+  
+  // Get Fingerprint ID
+  while (fingerprintID == 0) {
+    Serial.print("Enter Fingerprint ID (1-127): ");
+    fingerprintID = readSerialInput().toInt();
+    if (fingerprintID < 1 || fingerprintID > 127) {
+      Serial.println("Invalid ID! Use 1-127");
+      fingerprintID = 0;
+    } else {
+      Serial.println(String(fingerprintID));
+    }
+  }
+  
+  // Get Student ID
+  Serial.print("Enter Student ID: ");
+  studentID = readSerialInput();
+  Serial.println(studentID);
+  
+  // Get Name
+  Serial.print("Enter Student Name: ");
+  studentName = readSerialInput();
+  Serial.println(studentName);
+  
+  // Get Department
+  Serial.print("Enter Department: ");
+  studentDepartment = readSerialInput();
+  Serial.println(studentDepartment);
+  
+  // Get Batch
+  Serial.print("Enter Batch: ");
+  studentBatch = readSerialInput();
+  Serial.println(studentBatch);
+  
+  Serial.println("\n✅ Ready to enroll fingerprint!");
+  Serial.println("Place your finger on the sensor...");
+}
+
+void enrollFingerprint() {
+  int p = -1;
+  
+  Serial.println("Waiting for valid finger to enroll...");
+  
+  while (p != FINGERPRINT_OK) {
+    p = finger.getImage();
+    switch (p) {
+      case FINGERPRINT_OK:
+        Serial.println("✓ Image taken");
+        break;
+      case FINGERPRINT_NOFINGER:
+        break;
+      case FINGERPRINT_PACKETRECIEVEERR:
+        Serial.println("❌ Communication error");
+        break;
+      case FINGERPRINT_IMAGEFAIL:
+        Serial.println("❌ Imaging error");
+        break;
+      default:
+        Serial.println("❌ Unknown error");
+        break;
+    }
+  }
+
+  // Convert image to template
+  p = finger.image2Tz(1);
+  if (p != FINGERPRINT_OK) {
+    Serial.println("❌ Failed to convert image 1");
+    return;
+  }
+  Serial.println("✓ Image converted");
+
+  Serial.println("Remove finger...");
+  delay(2000);
+  
+  // Wait for finger removal
+  p = 0;
+  while (p != FINGERPRINT_NOFINGER) {
+    p = finger.getImage();
+  }
+
+  Serial.println("Place same finger again...");
+  
+  // Get second finger image
+  p = -1;
+  while (p != FINGERPRINT_OK) {
+    p = finger.getImage();
+    if (p == FINGERPRINT_OK) {
+      Serial.println("✓ Image taken");
+    }
+  }
+
+  // Convert second image
+  p = finger.image2Tz(2);
+  if (p != FINGERPRINT_OK) {
+    Serial.println("❌ Failed to convert image 2");
+    return;
+  }
+
+  // Create model
+  p = finger.createModel();
+  if (p != FINGERPRINT_OK) {
+    Serial.println("❌ Fingerprints did not match");
+    return;
+  }
+  Serial.println("✓ Fingerprints matched!");
+
+  // Store model
+  p = finger.storeModel(fingerprintID);
+  if (p != FINGERPRINT_OK) {
+    Serial.println("❌ Failed to store model");
+    return;
+  }
+  
+  Serial.println("✅ Fingerprint enrolled successfully!");
+  Serial.println("Fingerprint ID: " + String(fingerprintID));
+  
+  // Save to Supabase
+  saveToSupabase();
+  
+  delay(2000);
+  Serial.println("\nEnrollment completed!");
+  Serial.println("=====================================");
+  
+  // Reset for next enrollment (optional)
+  fingerprintID = 0;
+  studentID = "";
+  studentName = "";
+  studentDepartment = "";
+  studentBatch = "";
+  Serial.println("\nReady for next enrollment...");
+  getEnrollmentInfo();
+  
+  // while(1); // Stop after one enrollment (remove this if you want continuous enrollment)
+}
+
+void saveToSupabase() {
+  if (WiFi.status() != WL_CONNECTED) {
+    Serial.println("❌ WiFi not connected - cannot save to database");
+    return;
+  }
+
+  HTTPClient http;
+  String fullURL = String(supabase_url) + "/rest/v1/fingerprint_students";
+  
+  http.begin(fullURL);
+  http.addHeader("Content-Type", "application/json");
+  http.addHeader("apikey", supabase_key);
+  http.addHeader("Authorization", "Bearer " + String(supabase_key));
+  http.addHeader("Prefer", "return=minimal");
+
+  DynamicJsonDocument doc(1024);
+  doc["fingerprint_id"] = fingerprintID;
+  doc["student_id"] = studentID;
+  doc["name"] = studentName;
+  doc["department"] = studentDepartment;
+  doc["batch"] = studentBatch;
+
+  String jsonString;
+  serializeJson(doc, jsonString);
+
+  Serial.println("Saving to database...");
+  int httpResponseCode = http.POST(jsonString);
+
+  if (httpResponseCode == 201) {
+    Serial.println("✅ Student data saved to Supabase!");
+  } else {
+    Serial.print("❌ Database save failed: ");
+    Serial.println(httpResponseCode);
+    String response = http.getString();
+    Serial.println("Response: " + response);
+  }
+
+  http.end();
+}

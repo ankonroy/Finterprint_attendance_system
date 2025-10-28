@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Information - Fingerprint System</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+    <div class="container">
+        <header>
+            <h1>👨‍🎓 Student Information</h1>
+            <nav class="nav-menu">
+                <a href="index.html" class="nav-link">📊 Attendance</a>
+                <a href="students.html" class="nav-link active">👨‍🎓 Students</a>
+            </nav>
+            <div class="controls">
+                <input type="text" id="searchInput" placeholder="Search students..." onkeyup="searchStudents()">
+                <button onclick="loadStudents()">🔄 Refresh</button>
+                <button onclick="exportStudentsToCSV()">📥 Export CSV</button>
+            </div>
+        </header>
+
+        <div class="stats">
+            <div class="stat-card">
+                <h3>Total Students</h3>
+                <span id="totalStudents">0</span>
+            </div>
+            <div class="stat-card">
+                <h3>Enrolled Fingerprints</h3>
+                <span id="enrolledFingerprints">0</span>
+            </div>
+            <div class="stat-card">
+                <h3>Departments</h3>
+                <span id="totalDepartments">0</span>
+            </div>
+            <div class="stat-card">
+                <h3>Latest Enrollment</h3>
+                <span id="latestEnrollment">-</span>
+            </div>
+        </div>
+
+        <div class="attendance-table">
+            <table id="studentsTable">
+                <thead>
+                    <tr>
+                        <th>Fingerprint ID</th>
+                        <th>Student ID</th>
+                        <th>Student Name</th>
+                        <th>Department</th>
+                        <th>Batch</th>
+                        <th>Enrollment Date</th>
+                        <th>Last Updated</th>
+                    </tr>
+                </thead>
+                <tbody id="studentsBody">
+                    <!-- Data will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+
+        <div class="loading" id="loadingStudents">
+            <div class="spinner"></div>
+            <p>Loading student data...</p>
+        </div>
+    </div>
+
+    <script src="students.js"></script>
+</body>
+
+</html>
